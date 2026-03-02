@@ -1,0 +1,85 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  MANAGER
+  EMPLOYEE
+  RIDER
+}
+
+enum OrderStatus {
+  PENDING
+  ACCEPTED
+  ASSIGNED
+  ON_THE_WAY
+  DELIVERED
+  CANCELLED
+}
+
+model Restaurant {
+  id        Int      @id @default(autoincrement())
+  name      String
+  address   String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  users     User[]
+  products  Product[]
+  orders    Order[]
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  password     String
+  role         Role
+  restaurantId Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  createdAt    DateTime  @default(now())
+
+  orders       Order[]   // 👈 RELACIÓN INVERSA AGREGADA
+}
+
+model Product {
+  id           Int      @id @default(autoincrement())
+  name         String
+  price        Float
+  stock        Int?
+  restaurantId Int
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id])
+  createdAt    DateTime @default(now())
+
+  orderItems   OrderItem[] // 👈 RELACIÓN INVERSA AGREGADA
+}
+
+model Order {
+  id           Int         @id @default(autoincrement())
+  status       OrderStatus @default(PENDING)
+  total        Float
+  restaurantId Int
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
+  userId       Int
+  user         User        @relation(fields: [userId], references: [id])
+  items        OrderItem[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id])
+  productId Int
+  product   Product  @relation(fields: [productId], references: [id])
+  quantity  Int
+  price     Float
+  subtotal  Float
+}
